@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>QuickPhish — Zero-Trust Phishing Protection for Chrome & Edge</title>
+    <meta name="description"
+        content="QuickPhish is a free, enterprise-grade browser extension that detects phishing links in Gmail & Outlook in real-time. Zero-cost, fully offline, 100% local analysis." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
+        rel="stylesheet" />
+    <style>
+        :root {
+            --bg: #050810;
+            --bg-card: #0d1117;
+            --bg-card2: #111827;
+            --surface: #1a2236;
+            --border: rgba(148, 163, 184, 0.08);
+            --text: #f1f5f9;
+            --text-sec: #94a3b8;
+            --text-dim: #64748b;
+            --accent: #818cf8;
+            --accent2: #6366f1;
+            --green: #34d399;
+            --red: #f87171;
+            --orange: #fb923c;
+            --yellow: #fbbf24;
+            --glow: rgba(129, 140, 248, 0.15);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+
+        /* ─── Utility ─── */
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            padding: 5px 14px;
+            border-radius: 20px;
+            background: var(--glow);
+            color: var(--accent);
+            border: 1px solid rgba(129, 140, 248, 0.2);
+        }
+
+        .section-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--accent);
+            margin-bottom: 12px;
+        }
+
+        .section-title {
+            font-size: 36px;
+            font-weight: 900;
+            letter-spacing: -0.03em;
+            line-height: 1.15;
+            margin-bottom: 14px;
+        }
+
+        .section-sub {
+            font-size: 16px;
+            color: var(--text-sec);
+            max-width: 600px;
+            line-height: 1.7;
+        }
+
+        /* ─── Noise texture ─── */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            background: radial-gradient(ellipse at 30% 10%, rgba(99, 102, 241, 0.04) 0%, transparent 50%),
+                radial-gradient(ellipse at 70% 80%, rgba(129, 140, 248, 0.03) 0%, transparent 50%);
+        }
+
+        /* ─── Nav ─── */
+        nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            background: rgba(5, 8, 16, 0.85);
+            backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .nav-inner {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 64px;
+        }
+
+        .nav-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+        }
+
+        .nav-logo {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+        }
+
+        .nav-name {
+            font-size: 18px;
+            font-weight: 800;
+            color: #fff;
+            letter-spacing: -0.02em;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 28px;
+        }
+
+        .nav-links a {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-sec);
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+        .nav-links a:hover {
+            color: #fff;
+        }
+
+        .nav-cta {
+            padding: 8px 20px;
+            border-radius: 8px;
+            background: var(--accent2);
+            color: #fff;
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+            transition: all 0.2s;
+            border: none;
+            cursor: pointer;
+        }
+
+        .nav-cta:hover {
+            background: var(--accent);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 16px rgba(99, 102, 241, 0.3);
+        }
+
+        /* ─── Hero ─── */
+        .hero {
+            padding: 140px 0 80px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 60px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 800px;
+            height: 800px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.06) 0%, transparent 60%);
+            pointer-events: none;
+        }
+
+        .hero .badge {
+            margin-bottom: 24px;
+        }
+
+        .hero-title {
+            font-size: 56px;
+            font-weight: 900;
+            letter-spacing: -0.04em;
+            line-height: 1.1;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, #fff 0%, #c7d2fe 40%, #818cf8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero-sub {
+            font-size: 18px;
+            color: var(--text-sec);
+            max-width: 580px;
+            margin: 0 auto 36px;
+            line-height: 1.7;
+        }
+
+        .hero-actions {
+            display: flex;
+            gap: 14px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn-primary {
+            padding: 14px 32px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--accent2), var(--accent));
+            color: #fff;
+            font-size: 15px;
+            font-weight: 700;
+            text-decoration: none;
+            transition: all 0.2s;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 4px 20px rgba(99, 102, 241, 0.25);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(99, 102, 241, 0.35);
+        }
+
+        .btn-secondary {
+            padding: 14px 32px;
+            border-radius: 10px;
+            background: transparent;
+            color: var(--text-sec);
+            font-size: 15px;
+            font-weight: 700;
+            text-decoration: none;
+            border: 1px solid rgba(148, 163, 184, 0.15);
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+            background: var(--glow);
+        }
+
+        .hero-tags {
+            display: flex;
+            gap: 24px;
+            justify-content: center;
+            margin-top: 36px;
+            flex-wrap: wrap;
+        }
+
+        .hero-tag {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: var(--text-dim);
+            font-weight: 600;
+        }
+
+        .hero-tag span {
+            font-size: 14px;
+        }
+
+        /* ─── Alert Banner ─── */
+        .alert-banner {
+            margin: 0 auto 60px;
+            max-width: 780px;
+            background: linear-gradient(135deg, rgba(251, 146, 60, 0.08), rgba(248, 113, 113, 0.06));
+            border: 1px solid rgba(251, 146, 60, 0.2);
+            border-radius: 14px;
+            padding: 20px 28px;
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+        }
+
+        .alert-icon {
+            font-size: 24px;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        .alert-title {
+            font-size: 14px;
+            font-weight: 800;
+            color: var(--orange);
+            margin-bottom: 4px;
+        }
+
+        .alert-text {
+            font-size: 13px;
+            color: var(--text-sec);
+            line-height: 1.6;
+        }
+
+        .alert-text strong {
+            color: #fff;
+        }
+
+        /* ─── Features ─── */
+        .features {
+            padding: 80px 0;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-top: 40px;
+        }
+
+        .feat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 28px 24px;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .feat-card:hover {
+            border-color: rgba(129, 140, 248, 0.15);
+            transform: translateY(-4px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .feat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--accent), var(--green));
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .feat-card:hover::before {
+            opacity: 1;
+        }
+
+        .feat-icon {
+            font-size: 28px;
+            margin-bottom: 14px;
+        }
+
+        .feat-title {
+            font-size: 15px;
+            font-weight: 800;
+            margin-bottom: 6px;
+        }
+
+        .feat-desc {
+            font-size: 12px;
+            color: var(--text-sec);
+            line-height: 1.6;
+        }
+
+        /* ─── Install Steps ─── */
+        .install {
+            padding: 80px 0;
+        }
+
+        .steps {
+            margin-top: 48px;
+        }
+
+        .step {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 48px;
+            align-items: center;
+            margin-bottom: 64px;
+            opacity: 0;
+            transform: translateY(30px);
+            animation: fadeUp 0.6s ease forwards;
+        }
+
+        .step:nth-child(even) .step-img {
+            order: -1;
+        }
+
+        .step:nth-child(1) {
+            animation-delay: 0.1s;
+        }
+
+        .step:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .step:nth-child(3) {
+            animation-delay: 0.3s;
+        }
+
+        .step:nth-child(4) {
+            animation-delay: 0.4s;
+        }
+
+        .step:nth-child(5) {
+            animation-delay: 0.5s;
+        }
+
+        /* Download card special styling */
+        .download-card {
+            background: linear-gradient(135deg, var(--bg-card), #1a1b3a);
+            border: 1px solid rgba(129, 140, 248, 0.15);
+            border-radius: 14px;
+            padding: 32px;
+            text-align: center;
+            margin-bottom: 48px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .download-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at 50% 50%, rgba(129, 140, 248, 0.06) 0%, transparent 60%);
+            pointer-events: none;
+        }
+
+        .download-icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+        }
+
+        .download-title {
+            font-size: 20px;
+            font-weight: 800;
+            margin-bottom: 6px;
+        }
+
+        .download-desc {
+            font-size: 13px;
+            color: var(--text-sec);
+            margin-bottom: 20px;
+            max-width: 480px;
+            margin-left: auto;
+            margin-right: auto;
+            line-height: 1.7;
+        }
+
+        .download-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 14px 36px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--accent2), var(--accent));
+            color: #fff;
+            font-size: 15px;
+            font-weight: 700;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 20px rgba(99, 102, 241, 0.25);
+        }
+
+        .download-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(99, 102, 241, 0.35);
+        }
+
+        .download-note {
+            font-size: 11px;
+            color: var(--text-dim);
+            margin-top: 14px;
+        }
+
+        @keyframes fadeUp {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .step-num {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: var(--glow);
+            color: var(--accent);
+            font-size: 14px;
+            font-weight: 900;
+            margin-bottom: 14px;
+            border: 1px solid rgba(129, 140, 248, 0.2);
+        }
+
+        .step-title {
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            margin-bottom: 10px;
+        }
+
+        .step-desc {
+            font-size: 14px;
+            color: var(--text-sec);
+            line-height: 1.7;
+            margin-bottom: 14px;
+        }
+
+        .step-points {
+            list-style: none;
+        }
+
+        .step-points li {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            font-size: 13px;
+            color: var(--text-sec);
+            margin-bottom: 8px;
+            line-height: 1.5;
+        }
+
+        .step-points li::before {
+            content: '✓';
+            flex-shrink: 0;
+            color: var(--green);
+            font-weight: 800;
+            font-size: 12px;
+            margin-top: 2px;
+        }
+
+        .step-img-wrap {
+            border-radius: 14px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            background: var(--bg-card);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .step-img-wrap:hover {
+            transform: scale(1.02);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+        }
+
+        .step-img-wrap img {
+            width: 100%;
+            display: block;
+        }
+
+        /* ─── Demo Section ─── */
+        .demo {
+            padding: 80px 0;
+        }
+
+        .demo-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-top: 40px;
+        }
+
+        .demo-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            overflow: hidden;
+            transition: all 0.3s;
+        }
+
+        .demo-card:hover {
+            border-color: rgba(129, 140, 248, 0.15);
+            transform: translateY(-4px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .demo-card img {
+            width: 100%;
+            display: block;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .demo-caption {
+            padding: 18px 20px;
+        }
+
+        .demo-caption-num {
+            font-size: 9px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--accent);
+            margin-bottom: 4px;
+        }
+
+        .demo-caption-title {
+            font-size: 15px;
+            font-weight: 800;
+            margin-bottom: 4px;
+        }
+
+        .demo-caption-desc {
+            font-size: 12px;
+            color: var(--text-sec);
+            line-height: 1.6;
+        }
+
+        /* ─── CTA Section ─── */
+        .cta-section {
+            padding: 80px 0;
+            text-align: center;
+        }
+
+        .cta-box {
+            background: linear-gradient(135deg, #1e1b4b, #312e81);
+            border: 1px solid rgba(129, 140, 248, 0.15);
+            border-radius: 20px;
+            padding: 60px 40px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cta-box::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at 60% 40%, rgba(129, 140, 248, 0.08) 0%, transparent 50%);
+            pointer-events: none;
+        }
+
+        .cta-box .section-title {
+            margin-bottom: 12px;
+        }
+
+        .cta-box .section-sub {
+            margin: 0 auto 30px;
+        }
+
+        .cta-box .hero-actions {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ─── Footer ─── */
+        footer {
+            padding: 40px 0;
+            border-top: 1px solid var(--border);
+            text-align: center;
+        }
+
+        .footer-brand {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            justify-content: center;
+            margin-bottom: 12px;
+        }
+
+        .footer-name {
+            font-size: 15px;
+            font-weight: 800;
+        }
+
+        .footer-text {
+            font-size: 12px;
+            color: var(--text-dim);
+        }
+
+        /* ─── Responsive ─── */
+        @media (max-width: 768px) {
+            .hero-title {
+                font-size: 36px;
+            }
+
+            .hero-sub {
+                font-size: 15px;
+            }
+
+            .features-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .step {
+                grid-template-columns: 1fr;
+                gap: 24px;
+            }
+
+            .step:nth-child(even) .step-img {
+                order: 0;
+            }
+
+            .demo-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .section-title {
+                font-size: 28px;
+            }
+
+            .nav-links {
+                display: none;
+            }
+
+            .alert-banner {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Nav -->
+    <nav>
+        <div class="nav-inner">
+            <a href="#" class="nav-brand">
+                <img src="../icons/icon48.png" alt="QuickPhish" class="nav-logo" />
+                <span class="nav-name">QuickPhish</span>
+            </a>
+            <div class="nav-links">
+                <a href="#features">Features</a>
+                <a href="#install">Install</a>
+                <a href="#demo">How it looks</a>
+            </div>
+            <a href="#install" class="nav-cta">Get Started</a>
+        </div>
+    </nav>
+
+    <!-- Hero -->
+    <section class="hero">
+        <div class="container">
+            <div class="badge">🛡️ Enterprise-Grade Protection — Free & Open Source</div>
+            <h1 class="hero-title">Stop Phishing Attacks<br />Before They Start</h1>
+            <p class="hero-sub">
+                QuickPhish is a zero-cost browser extension that detects phishing links in Gmail & Outlook with
+                real-time heuristic analysis. No APIs, no cloud — 100% local.
+            </p>
+            <div class="hero-actions">
+                <a href="QuickPhish.zip" download class="btn-primary">⬇ Download Extension — Free</a>
+                <a href="#install" class="btn-secondary">Installation Guide</a>
+            </div>
+            <div class="hero-tags">
+                <div class="hero-tag"><span>⚡</span> Zero-Cost</div>
+                <div class="hero-tag"><span>🔒</span> Fully Offline</div>
+                <div class="hero-tag"><span>🧬</span> Heuristic Analysis</div>
+                <div class="hero-tag"><span>🖥️</span> Chrome & Edge</div>
+                <div class="hero-tag"><span>📧</span> Gmail & Outlook</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Alert Banner -->
+    <div class="container">
+        <div class="alert-banner">
+            <span class="alert-icon">⚠️</span>
+            <div>
+                <div class="alert-title">How to Test This Extension</div>
+                <p class="alert-text">
+                    Test malicious/phishing links <strong>only in Gmail or Outlook</strong>. Send yourself an email
+                    containing phishing links (e.g., from a Kaggle phishing dataset) and open it in
+                    <strong>mail.google.com</strong> or <strong>outlook.live.com</strong>. QuickPhish will automatically
+                    scan and flag every link in the email.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Features -->
+    <section class="features" id="features">
+        <div class="container">
+            <div class="section-label">🔬 Capabilities</div>
+            <h2 class="section-title">Enterprise-Level Detection.<br />Zero Enterprise Cost.</h2>
+            <p class="section-sub">30+ heuristic checks analyze every link in real-time — brand impersonation, path
+                injection, entropy analysis, and more.</p>
+            <div class="features-grid">
+                <div class="feat-card">
+                    <div class="feat-icon">🔍</div>
+                    <div class="feat-title">Real-Time Link Scanning</div>
+                    <div class="feat-desc">Every link on the page is scanned automatically via MutationObserver. Dynamic
+                        content is caught as it loads.</div>
+                </div>
+                <div class="feat-card">
+                    <div class="feat-icon">🧬</div>
+                    <div class="feat-title">30+ Heuristic Checks</div>
+                    <div class="feat-desc">Brand impersonation, suspicious TLDs, IP-based URLs, path-level brand
+                        injection, high-entropy analysis, and more.</div>
+                </div>
+                <div class="feat-card">
+                    <div class="feat-icon">🔒</div>
+                    <div class="feat-title">Emergency Lock Mode</div>
+                    <div class="feat-desc">Zero-Trust enforcement — automatically blocks High/Critical links with no
+                        override. Full page blocking overlay.</div>
+                </div>
+                <div class="feat-card">
+                    <div class="feat-icon">🏷️</div>
+                    <div class="feat-title">Risk Badges on Links</div>
+                    <div class="feat-desc">Color-coded badges appear next to every link showing risk level: Low (green),
+                        Medium (yellow), High (orange), Critical (red).</div>
+                </div>
+                <div class="feat-card">
+                    <div class="feat-icon">📊</div>
+                    <div class="feat-title">Live Dashboard & HUD</div>
+                    <div class="feat-desc">Floating security HUD on the page + popup dashboard with threat distribution,
+                        live activity log, and export.</div>
+                </div>
+                <div class="feat-card">
+                    <div class="feat-icon">💰</div>
+                    <div class="feat-title">100% Free & Offline</div>
+                    <div class="feat-desc">No paid APIs, no trial keys, no cloud. All detection runs locally in your
+                        browser. Works fully offline.</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Install Steps -->
+    <section class="install" id="install">
+        <div class="container">
+            <div class="section-label">🚀 Setup Guide</div>
+            <h2 class="section-title">Install in 5 Simple Steps</h2>
+            <p class="section-sub">Get QuickPhish running in under 60 seconds. No accounts, no sign-ups, no payments.
+            </p>
+
+            <div class="steps">
+                <!-- Step 1: Download & Extract -->
+                <div class="download-card">
+                    <div class="download-icon">📦</div>
+                    <div class="step-num" style="margin: 0 auto 12px;">1</div>
+                    <div class="download-title">Download & Extract QuickPhish</div>
+                    <div class="download-desc">
+                        First, download the <strong>QuickPhish.zip</strong> file below. Then extract (unzip) it to a
+                        folder on your computer — you'll need this folder in Step 4.
+                    </div>
+                    <a href="QuickPhish.zip" download class="download-btn">⬇ Download QuickPhish.zip</a>
+                    <div class="download-note">
+                        💡 <strong>Tip:</strong> Right-click the downloaded .zip → "Extract All" → Choose a location
+                        you'll remember (e.g., Desktop or Documents)
+                    </div>
+                </div>
+
+                <!-- Step 2 -->
+                <div class="step">
+                    <div class="step-content">
+                        <div class="step-num">2</div>
+                        <h3 class="step-title">Open Extensions Page</h3>
+                        <p class="step-desc">Navigate to your browser's extension management page.</p>
+                        <ul class="step-points">
+                            <li>Open Chrome or Edge browser</li>
+                            <li>Type <strong style="color:#818cf8">chrome://extensions</strong> in the address bar</li>
+                            <li>Press Enter to open the Extensions page</li>
+                        </ul>
+                    </div>
+                    <div class="step-img-wrap"><img src="img/step1.png" alt="Open chrome://extensions" /></div>
+                </div>
+
+                <!-- Step 3 -->
+                <div class="step">
+                    <div class="step-content">
+                        <div class="step-num">3</div>
+                        <h3 class="step-title">Enable Developer Mode</h3>
+                        <p class="step-desc">Turn on Developer Mode to load unpacked extensions.</p>
+                        <ul class="step-points">
+                            <li>Find the <strong style="color:#818cf8">Developer mode</strong> toggle in the top-right
+                                corner</li>
+                            <li>Click to enable it — new buttons will appear</li>
+                            <li>You'll see "Load unpacked", "Pack extension", and "Update" buttons</li>
+                        </ul>
+                    </div>
+                    <div class="step-img-wrap"><img src="img/step2.png" alt="Enable Developer Mode" /></div>
+                </div>
+
+                <!-- Step 4 -->
+                <div class="step">
+                    <div class="step-content">
+                        <div class="step-num">4</div>
+                        <h3 class="step-title">Load the Extension</h3>
+                        <p class="step-desc">Click the button to load QuickPhish from your local files.</p>
+                        <ul class="step-points">
+                            <li>Click the <strong style="color:#818cf8">Load unpacked</strong> button (top-left)</li>
+                            <li>A folder selection dialog will open</li>
+                            <li>This lets you install extensions directly from a folder</li>
+                        </ul>
+                    </div>
+                    <div class="step-img-wrap"><img src="img/step3.png" alt="Click Load Unpacked" /></div>
+                </div>
+
+                <!-- Step 5 -->
+                <div class="step">
+                    <div class="step-content">
+                        <div class="step-num">5</div>
+                        <h3 class="step-title">Select QuickPhish Folder</h3>
+                        <p class="step-desc">Navigate to the extracted QuickPhish folder from Step 1.</p>
+                        <ul class="step-points">
+                            <li>Browse to the <strong style="color:#818cf8">extracted QuickPhish</strong> folder from
+                                Step 1</li>
+                            <li>Select the folder (it contains manifest.json)</li>
+                            <li>Click <strong style="color:#818cf8">Select Folder</strong> to install the extension</li>
+                        </ul>
+                    </div>
+                    <div class="step-img-wrap"><img src="img/step4.png" alt="Select QuickPhish folder" /></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Demo Section -->
+    <section class="demo" id="demo">
+        <div class="container">
+            <div class="section-label">🎯 In Action</div>
+            <h2 class="section-title">See QuickPhish Protect You</h2>
+            <p class="section-sub">Here's what happens when QuickPhish encounters phishing links in your email.</p>
+
+            <div class="demo-grid">
+                <!-- Card 1: Extension Loaded -->
+                <div class="demo-card">
+                    <img src="img/WeGotThis.png" alt="QuickPhish loaded in Chrome" />
+                    <div class="demo-caption">
+                        <div class="demo-caption-num">Step 1</div>
+                        <div class="demo-caption-title">Extension Loaded Successfully ✅</div>
+                        <div class="demo-caption-desc">QuickPhish v3.0 appears in your extensions list. The extension is
+                            ready to protect you across Gmail and Outlook.</div>
+                    </div>
+                </div>
+
+                <!-- Card 2: Scanning Links -->
+                <div class="demo-card">
+                    <img src="img/It is scanning links.png" alt="QuickPhish scanning links in Gmail" />
+                    <div class="demo-caption">
+                        <div class="demo-caption-num">Step 2</div>
+                        <div class="demo-caption-title">Scanning Links in Real-Time 🔍</div>
+                        <div class="demo-caption-desc">Open an email with links in Gmail or Outlook. QuickPhish
+                            instantly scans every link and shows results in the popup dashboard and on-page HUD.</div>
+                    </div>
+                </div>
+
+                <!-- Card 3: Risk Badges -->
+                <div class="demo-card">
+                    <img src="img/Shows if link is safe or not.png" alt="Risk badges on links" />
+                    <div class="demo-caption">
+                        <div class="demo-caption-num">Step 3</div>
+                        <div class="demo-caption-title">Risk Badges Show Safe vs Dangerous 🏷️</div>
+                        <div class="demo-caption-desc">Color-coded badges appear next to every link. Red = Critical,
+                            Orange = High, Yellow = Medium. With Emergency Lock Mode ON, dangerous links are blocked
+                            instantly.</div>
+                    </div>
+                </div>
+
+                <!-- Card 4: Blocked -->
+                <div class="demo-card">
+                    <img src="img/Result.png" alt="Critical threat blocked by Emergency Lock Mode" />
+                    <div class="demo-caption">
+                        <div class="demo-caption-num">Result</div>
+                        <div class="demo-caption-title">Critical Threat Blocked! 🔒</div>
+                        <div class="demo-caption-desc">When you click a phishing link, QuickPhish blocks navigation
+                            entirely. Shows risk score (100/100), triggered indicators, and Zero-Trust Policy
+                            enforcement. No override possible.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="cta-section">
+        <div class="container">
+            <div class="cta-box">
+                <div class="section-label" style="color:rgba(255,255,255,0.5)">🛡️ Get Protected Now</div>
+                <h2 class="section-title">Ready to Stop Phishing?</h2>
+                <p class="section-sub" style="color:rgba(255,255,255,0.6)">Install QuickPhish in 60 seconds. No sign-up,
+                    no credit card, no cloud services. Just pure local protection.</p>
+                <div class="hero-actions">
+                    <a href="#install" class="btn-primary">Install QuickPhish — Free</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            <div class="footer-brand">
+                <img src="../icons/icon48.png" alt="QuickPhish" style="width:24px;height:24px;border-radius:6px;" />
+                <span class="footer-name">QuickPhish</span>
+            </div>
+            <p class="footer-text">
+                Zero-Trust Link Protection for Chrome & Edge — v3.0<br />
+                Free · Open Source · Fully Offline · Enterprise-Grade
+            </p>
+        </div>
+    </footer>
+
+    <!-- Smooth scroll + intersection observer for step animations -->
+    <script>
+        // Animate steps on scroll
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.animationPlayState = 'running';
+                }
+            });
+        }, { threshold: 0.15 });
+
+        document.querySelectorAll('.step').forEach(step => {
+            step.style.animationPlayState = 'paused';
+            observer.observe(step);
+        });
+
+        // Feature cards stagger
+        const featObs = new IntersectionObserver((entries) => {
+            entries.forEach((entry, i) => {
+                if (entry.isIntersecting) {
+                    entry.target.style.opacity = '1';
+                    entry.target.style.transform = 'translateY(0)';
+                }
+            });
+        }, { threshold: 0.1 });
+
+        document.querySelectorAll('.feat-card').forEach((card, i) => {
+            card.style.opacity = '0';
+            card.style.transform = 'translateY(20px)';
+            card.style.transition = `opacity 0.4s ${i * 0.1}s, transform 0.4s ${i * 0.1}s`;
+            featObs.observe(card);
+        });
+
+        // Demo cards stagger
+        document.querySelectorAll('.demo-card').forEach((card, i) => {
+            card.style.opacity = '0';
+            card.style.transform = 'translateY(20px)';
+            card.style.transition = `opacity 0.5s ${i * 0.12}s, transform 0.5s ${i * 0.12}s`;
+            featObs.observe(card);
+        });
+    </script>
+
+</body>
+
+</html>
